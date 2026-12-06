@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sound Player">
+<meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151517" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Sound Player</title>
+<style>
+:root{
+  --bg:#f5f4f0; --card:#fff; --ink:#1c1c1e; --muted:#76767c; --line:#e7e5df; --soft:#efede8;
+  --accent:#e0245e; --accent-soft:#fde7ee; --danger:#d93a3a;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#151517; --card:#212124; --ink:#f2f2f4; --muted:#9a9aa2; --line:#323236; --soft:#2a2a2e;
+    --accent:#ff4f86; --accent-soft:#3a2330; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:inherit;color:inherit}
+main{padding:calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 150px);max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;gap:10px;min-height:40px}
+header h1{font-size:28px;margin:0;flex:1;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back{font-size:17px;color:var(--accent);font-weight:600;padding:6px 4px}
+.tabs{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.tabs button{flex:1;padding:8px;border-radius:10px;font-weight:600;color:var(--muted)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;font-weight:600;background:var(--accent);color:#fff;width:100%}
+.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.row2{display:flex;gap:8px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.playing .t{color:var(--accent)}
+.art{width:42px;height:42px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none;font-size:20px}
+.meta{flex:1;min-width:0}
+.t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{font-size:13px;color:var(--muted)}
+.more{width:36px;height:36px;border-radius:10px;color:var(--muted);font-size:22px;flex:none;line-height:1}
+.empty{text-align:center;color:var(--muted);padding:34px 20px}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.hint{font-size:13px;color:var(--muted);padding:0 4px}
+.hint b{color:var(--ink)}
+/* mini player */
+#mini{position:fixed;left:8px;right:8px;bottom:calc(var(--safe-b) + 8px);max-width:544px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:10px 12px 12px;display:none;z-index:5}
+#mini.show{display:block}
+.mtop{display:flex;align-items:center;gap:10px}
+.mtop .meta{cursor:pointer}
+.ctl{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.ctl svg{width:24px;height:24px;fill:currentColor}
+.ctl.big{background:var(--accent);color:#fff;width:52px;height:52px}
+.ctl.big svg{width:26px;height:26px}
+.ctl.on{color:var(--accent)}
+.ctl.small svg{width:20px;height:20px}
+.seek{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seek span{width:38px;text-align:center}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(to right,var(--accent) var(--p,0%),var(--soft) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);margin-top:-6.5px;border:0}
+input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:var(--soft)}
+input[type=range]::-moz-range-progress{height:5px;border-radius:99px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);border:0}
+.mctl{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+/* sheet */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:9;align-items:flex-end;justify-content:center}
+#veil.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 14px calc(var(--safe-b) + 16px);max-height:80vh;overflow:auto}
+.sheet h3{margin:2px 4px 12px;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt{display:block;width:100%;text-align:left;padding:14px;border-radius:12px;font-weight:500}
+.opt:active{background:var(--soft)}
+.opt.red{color:var(--danger)}
+.opt.chk::before{content:"";display:inline-block;width:20px;height:20px;border-radius:6px;border:2px solid var(--line);vertical-align:-5px;margin-right:10px}
+.opt.chk.on::before{background:var(--accent);border-color:var(--accent)}
+.field{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);margin-bottom:10px;font-size:16px}
+#toast{position:fixed;left:50%;top:calc(var(--safe-t) + 14px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90%}
+#toast.show{opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<div id="mini">
+  <div class="mtop">
+    <div class="art">♪</div>
+    <div class="meta" id="mInfo"><div class="t" id="mTitle"></div><div class="s" id="mSub"></div></div>
+  </div>
+  <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="1000" value="0" step="1" aria-label="Song position"><span id="dur">0:00</span></div>
+  <div class="mctl">
+    <button class="ctl small" id="shuf" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2 1.4-1.4ZM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4h-5.5Zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2-3.2-3.1Z"/></svg></button>
+    <button class="ctl" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+    <button class="ctl big" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="ctl" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+    <button class="ctl small" id="rep" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+  </div>
+</div>
+
+<div id="veil"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+<input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.mp4,.mov,.aac,.wav" multiple class="hidden">
+<audio id="audio" preload="auto" playsinline></audio>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+
+/* ---------- storage (IndexedDB, stays on this phone) ---------- */
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('sounds', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('songs', { keyPath: 'id' });
+      d.createObjectStore('files');
+      d.createObjectStore('playlists', { keyPath: 'id' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    let out;
+    const s = Array.isArray(store) ? store.map(n => t.objectStore(n)) : t.objectStore(store);
+    const r = fn(s);
+    if (r && 'onsuccess' in r) r.onsuccess = () => { out = r.result; };
+    t.oncomplete = () => res(out);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error);
+  });
+}
+const getAll = store => tx(store, 'readonly', s => s.getAll());
+const put = (store, v) => tx(store, 'readwrite', s => s.put(v));
+
+let songs = [], playlists = [];
+async function load() {
+  songs = (await getAll('songs')).sort((a, b) => b.added - a.added);
+  playlists = (await getAll('playlists')).sort((a, b) => a.created - b.created);
+}
+const songById = id => songs.find(s => s.id === id);
+
+/* ---------- views ---------- */
+let view = { name: 'library' }; // or {name:'playlists'} / {name:'playlist', id}
+function render() {
+  const app = $('#app');
+  if (view.name === 'playlist') {
+    const pl = playlists.find(p => p.id === view.id);
+    if (!pl) { view = { name: 'playlists' }; return render(); }
+    const list = pl.songIds.map(songById).filter(Boolean);
+    const total = list.reduce((n, s) => n + (s.duration || 0), 0);
+    app.innerHTML = `
+      <header><button class="back" data-act="back">‹ Playlists</button></header>
+      <header><h1>${esc(pl.name)}</h1><button class="more" data-act="plmenu" aria-label="Playlist options">•••</button></header>
+      <div class="s" style="padding:0 4px;margin-top:-8px">${list.length} song${list.length === 1 ? '' : 's'} · ${fmt(total)}</div>
+      <div class="row2">
+        <button class="btn" data-act="playall" ${list.length ? '' : 'disabled'}>▶ Play</button>
+        <button class="btn ghost" data-act="shuffleall" ${list.length ? '' : 'disabled'}>Shuffle</button>
+      </div>
+      <button class="btn ghost" data-act="addto">+ Add songs</button>
+      ${list.length ? `<div class="card">${list.map((s, i) => songRow(s, i, 'pl')).join('')}</div>`
+        : `<div class="card empty"><b>No songs yet</b>Tap “Add songs” to pick from your library.</div>`}`;
+  } else {
+    const lib = view.name === 'library';
+    app.innerHTML = `
+      <header><h1>Sound Player</h1></header>
+      <div class="tabs"><button class="${lib ? 'on' : ''}" data-act="tab" data-v="library">Songs</button><button class="${lib ? '' : 'on'}" data-act="tab" data-v="playlists">Playlists</button></div>
+      ${lib ? `
+        <button class="btn" data-act="upload">+ Upload sounds</button>
+        ${songs.length ? `<div class="card">${songs.map((s, i) => songRow(s, i, 'lib')).join('')}</div>`
+          : `<div class="card empty"><b>No sounds yet</b>Tap “Upload sounds” and pick a TikTok you saved (from Photos or Files).</div>`}
+        <p class="hint"><b>Getting a TikTok sound:</b> in TikTok tap <b>Share → Save video</b>. It lands in your Photos. Then tap “Upload sounds” here, choose <b>Photo Library</b>, and pick it. Only the sound gets played.</p>`
+      : `
+        <button class="btn" data-act="newpl">+ New playlist</button>
+        ${playlists.length ? `<div class="card">${playlists.map(p => {
+          const n = p.songIds.filter(songById).length;
+          return `<div class="row" data-act="openpl" data-id="${p.id}"><div class="art">≡</div><div class="meta"><div class="t">${esc(p.name)}</div><div class="s">${n} song${n === 1 ? '' : 's'}</div></div><span class="s">›</span></div>`;
+        }).join('')}</div>` : `<div class="card empty"><b>No playlists yet</b>Tap “New playlist” to make one and name it.</div>`}`}`;
+  }
+  markPlaying();
+}
+function songRow(s, i, ctx) {
+  return `<div class="row" data-act="playsong" data-id="${s.id}" data-i="${i}" data-ctx="${ctx}">
+    <div class="art">♪</div>
+    <div class="meta"><div class="t">${esc(s.name)}</div><div class="s">${fmt(s.duration)}</div></div>
+    <button class="more" data-act="songmenu" data-id="${s.id}" data-i="${i}" data-ctx="${ctx}" aria-label="Options">•••</button>
+  </div>`;
+}
+function markPlaying() {
+  const id = queue[qi];
+  document.querySelectorAll('.row[data-act=playsong]').forEach(r => r.classList.toggle('playing', r.dataset.id === id));
+}
+
+/* ---------- sheet / prompts ---------- */
+function sheet(html) { $('#sheet').innerHTML = html; $('#veil').classList.add('show'); }
+function closeSheet() { $('#veil').classList.remove('show'); }
+$('#veil').addEventListener('click', e => { if (e.target.id === 'veil') closeSheet(); });
+function ask(title, value, okText) {
+  return new Promise(res => {
+    sheet(`<h3>${esc(title)}</h3><input class="field" id="askIn" maxlength="80" value="${esc(value || '')}" enterkeyhint="done">
+      <div class="row2"><button class="btn ghost" id="askNo">Cancel</button><button class="btn" id="askOk">${esc(okText || 'Save')}</button></div>`);
+    const inp = $('#askIn'); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    const done = v => { closeSheet(); res(v); };
+    $('#askNo').onclick = () => done(null);
+    $('#askOk').onclick = () => done(inp.value.trim() || null);
+    inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value.trim() || null); };
+  });
+}
+function confirmBox(title, okText) {
+  return new Promise(res => {
+    sheet(`<h3>${esc(title)}</h3><div class="row2"><button class="btn ghost" id="cNo">Cancel</button><button class="btn" style="background:var(--danger)" id="cOk">${esc(okText)}</button></div>`);
+    $('#cNo').onclick = () => { closeSheet(); res(false); };
+    $('#cOk').onclick = () => { closeSheet(); res(true); };
+  });
+}
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ---------- upload ---------- */
+function probeDuration(blob) {
+  return new Promise(res => {
+    const a = document.createElement('audio'), u = URL.createObjectURL(blob);
+    const done = d => { URL.revokeObjectURL(u); res(isFinite(d) ? d : 0); };
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => done(a.duration);
+    a.onerror = () => done(-1);
+    setTimeout(() => done(a.duration || 0), 8000);
+    a.src = u;
+  });
+}
+function cleanName(n) {
+  return n.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_]+/g, ' ').trim() || 'Sound';
+}
+$('#file').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length) return;
+  let added = 0;
+  for (const f of files) {
+    toast(`Adding ${added + 1} of ${files.length}…`);
+    // iPhone sometimes calls the audio of a saved video "video/…"; tell the player it's sound.
+    let type = f.type || 'audio/mp4';
+    if (/^video\/(mp4|quicktime)/.test(type) || /\.(mp4|mov)$/i.test(f.name)) type = 'audio/mp4';
+    const blob = new Blob([await f.arrayBuffer()], { type });
+    const d = await probeDuration(blob);
+    if (d < 0) { toast(`Can't play “${f.name}”`); continue; }
+    const name = /^(IMG|RPReplay|trim|video)[_\s-]?/i.test(f.name) || /^[0-9a-f-]{20,}/i.test(f.name) ? `Sound ${songs.length + 1}` : cleanName(f.name);
+    const song = { id: uid(), name, duration: d, added: Date.now(), type };
+    await tx(['songs', 'files'], 'readwrite', ([s, fl]) => { s.put(song); fl.put(blob, song.id); });
+    songs.unshift(song); added++;
+  }
+  view = { name: 'library' }; render();
+  toast(added ? `Added ${added} sound${added === 1 ? '' : 's'}. Tap ••• to rename.` : 'Nothing added');
+});
+
+/* ---------- player ---------- */
+const audio = $('#audio');
+let queue = [], qi = -1, srcName = '', shuffle = false, repeat = 'off', curUrl = null, order = [];
+function setQueue(ids, start, name, shuf) {
+  shuffle = !!shuf; $('#shuf').classList.toggle('on', shuffle);
+  queue = ids.slice(); srcName = name;
+  if (shuffle) {
+    const first = queue.splice(start, 1)[0];
+    for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
+    queue.unshift(first); start = 0;
+  }
+  playAt(start);
+}
+async function playAt(i) {
+  if (!queue.length) return;
+  if (i < 0) i = repeat === 'all' ? queue.length - 1 : 0;
+  if (i >= queue.length) {
+    if (repeat === 'all') i = 0;
+    else { audio.pause(); audio.currentTime = 0; return; }
+  }
+  qi = i;
+  const id = queue[qi], s = songById(id);
+  if (!s) { queue.splice(qi, 1); return playAt(qi); }
+  const blob = await tx('files', 'readonly', f => f.get(id));
+  if (!blob) { toast('Sound file missing'); return; }
+  if (curUrl) URL.revokeObjectURL(curUrl);
+  curUrl = URL.createObjectURL(blob);
+  audio.src = curUrl;
+  try { await audio.play(); } catch (e) { /* user taps play */ }
+  showNow(s);
+}
+function showNow(s) {
+  $('#mini').classList.add('show');
+  $('#mTitle').textContent = s.name;
+  $('#mSub').textContent = srcName + (queue.length > 1 ? ` · ${qi + 1} of ${queue.length}` : '');
+  markPlaying();
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: s.name, artist: srcName || 'Sounds', album: 'Sounds',
+      artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-192.png', sizes: '192x192', type: 'image/png' }]
+    });
+  }
+}
+const next = () => playAt(qi + 1), prev = () => { if (audio.currentTime > 3) audio.currentTime = 0; else playAt(qi - 1); };
+function toggle() { if (!audio.src) return; audio.paused ? audio.play() : audio.pause(); }
+
+audio.addEventListener('ended', () => { if (repeat === 'one') { audio.currentTime = 0; audio.play(); } else next(); });
+audio.addEventListener('play', syncPlay); audio.addEventListener('pause', syncPlay);
+function syncPlay() {
+  $('#playIcon').innerHTML = audio.paused ? PLAY : PAUSE;
+  $('#play').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+}
+let dragging = false;
+const bar = $('#bar');
+function paintBar(v) { bar.style.setProperty('--p', (v / 10) + '%'); }
+audio.addEventListener('timeupdate', () => {
+  if (dragging) return;
+  const d = audio.duration || 0;
+  const v = d ? Math.round(audio.currentTime / d * 1000) : 0;
+  bar.value = v; paintBar(v);
+  $('#cur').textContent = fmt(audio.currentTime); $('#dur').textContent = fmt(d);
+  if ('mediaSession' in navigator && d && navigator.mediaSession.setPositionState) {
+    try { navigator.mediaSession.setPositionState({ duration: d, playbackRate: audio.playbackRate, position: Math.min(audio.currentTime, d) }); } catch (e) {}
+  }
+});
+audio.addEventListener('loadedmetadata', () => { $('#dur').textContent = fmt(audio.duration); });
+bar.addEventListener('input', () => { dragging = true; paintBar(bar.value); $('#cur').textContent = fmt(bar.value / 1000 * (audio.duration || 0)); });
+bar.addEventListener('change', () => { if (audio.duration) audio.currentTime = bar.value / 1000 * audio.duration; dragging = false; });
+$('#play').onclick = toggle; $('#next').onclick = next; $('#prev').onclick = prev;
+$('#shuf').onclick = () => {
+  shuffle = !shuffle; $('#shuf').classList.toggle('on', shuffle);
+  if (queue.length > 1) {
+    const cur = queue[qi], rest = queue.filter((_, i) => i !== qi);
+    if (shuffle) for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    queue = [cur, ...rest]; qi = 0; showNow(songById(cur));
+  }
+  toast(shuffle ? 'Shuffle on' : 'Shuffle off');
+};
+$('#rep').onclick = () => {
+  repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
+  $('#rep').classList.toggle('on', repeat !== 'off');
+  $('#rep').innerHTML = repeat === 'one'
+    ? '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>';
+  toast(repeat === 'off' ? 'Repeat off' : repeat === 'all' ? 'Repeat playlist' : 'Repeat this song');
+};
+$('#mInfo').onclick = () => { if (srcPl) { view = { name: 'playlist', id: srcPl }; render(); } };
+let srcPl = null;
+
+// Lock-screen / Control Center buttons
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession, h = (a, f) => { try { ms.setActionHandler(a, f); } catch (e) {} };
+  h('play', () => audio.play()); h('pause', () => audio.pause());
+  h('nexttrack', next); h('previoustrack', prev);
+  h('seekto', d => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'songmenu') e.stopPropagation();
+  const pl = view.name === 'playlist' ? playlists.find(p => p.id === view.id) : null;
+  const plSongs = pl ? pl.songIds.filter(songById) : [];
+  switch (act) {
+    case 'tab': view = { name: el.dataset.v }; render(); break;
+    case 'upload': $('#file').click(); break;
+    case 'back': view = { name: 'playlists' }; render(); break;
+    case 'openpl': view = { name: 'playlist', id: el.dataset.id }; render(); window.scrollTo(0, 0); break;
+    case 'newpl': {
+      const name = await ask('Name your playlist', '', 'Create'); if (!name) break;
+      const p = { id: uid(), name, songIds: [], created: Date.now() };
+      await put('playlists', p); playlists.push(p);
+      view = { name: 'playlist', id: p.id }; render(); break;
+    }
+    case 'playsong': {
+      const i = +el.dataset.i;
+      if (el.dataset.ctx === 'pl') { srcPl = pl.id; setQueue(plSongs, i, pl.name, shuffle); }
+      else { srcPl = null; setQueue(songs.map(s => s.id), i, 'All songs', shuffle); }
+      break;
+    }
+    case 'playall': srcPl = pl.id; setQueue(plSongs, 0, pl.name, false); break;
+    case 'shuffleall': srcPl = pl.id; setQueue(plSongs, Math.floor(Math.random() * plSongs.length), pl.name, true); break;
+    case 'addto': addSongsSheet(pl); break;
+    case 'plmenu':
+      sheet(`<h3>${esc(pl.name)}</h3>
+        <button class="opt" data-act="plrename">Rename playlist</button>
+        <button class="opt red" data-act="pldelete">Delete playlist</button>
+        <button class="opt" data-act="close">Cancel</button>`); break;
+    case 'plrename': {
+      closeSheet(); const name = await ask('Rename playlist', pl.name); if (!name) break;
+      pl.name = name; await put('playlists', pl); render(); break;
+    }
+    case 'pldelete': {
+      closeSheet(); if (!await confirmBox(`Delete “${pl.name}”? Your songs stay in Songs.`, 'Delete')) break;
+      await tx('playlists', 'readwrite', s => s.delete(pl.id));
+      playlists = playlists.filter(p => p !== pl); view = { name: 'playlists' }; render(); break;
+    }
+    case 'songmenu': songMenu(el.dataset.id, el.dataset.ctx, +el.dataset.i); break;
+    case 'close': closeSheet(); break;
+  }
+});
+
+function songMenu(id, ctx, i) {
+  const s = songById(id), pl = ctx === 'pl' ? playlists.find(p => p.id === view.id) : null;
+  sheet(`<h3>${esc(s.name)}</h3>
+    <button class="opt" id="o-ren">Rename</button>
+    <button class="opt" id="o-add">Add to a playlist</button>
+    ${pl ? `<button class="opt" id="o-up">Move up</button><button class="opt" id="o-down">Move down</button>
+      <button class="opt red" id="o-rm">Remove from this playlist</button>` : `<button class="opt red" id="o-del">Delete from phone</button>`}
+    <button class="opt" data-act="close">Cancel</button>`);
+  $('#o-ren').onclick = async () => {
+    closeSheet(); const name = await ask('Rename sound', s.name); if (!name) return;
+    s.name = name; await put('songs', s); render(); if (queue[qi] === s.id) showNow(s);
+  };
+  $('#o-add').onclick = () => pickPlaylistSheet(s);
+  if (pl) {
+    const ids = pl.songIds.filter(songById);
+    const move = async d => {
+      const j = i + d; if (j < 0 || j >= ids.length) return closeSheet();
+      [ids[i], ids[j]] = [ids[j], ids[i]]; pl.songIds = ids; await put('playlists', pl); closeSheet(); render();
+    };
+    $('#o-up').onclick = () => move(-1); $('#o-down').onclick = () => move(1);
+    $('#o-rm').onclick = async () => { ids.splice(i, 1); pl.songIds = ids; await put('playlists', pl); closeSheet(); render(); };
+  } else {
+    $('#o-del').onclick = async () => {
+      closeSheet(); if (!await confirmBox(`Delete “${s.name}” from this phone? It's also removed from every playlist.`, 'Delete')) return;
+      await tx(['songs', 'files'], 'readwrite', ([a, b]) => { a.delete(id); b.delete(id); });
+      songs = songs.filter(x => x.id !== id);
+      for (const p of playlists) if (p.songIds.includes(id)) { p.songIds = p.songIds.filter(x => x !== id); await put('playlists', p); }
+      const wasCur = queue[qi] === id;
+      queue = queue.filter((x, k) => { if (x === id && k < qi) qi--; return x !== id; });
+      if (wasCur) { audio.pause(); audio.removeAttribute('src'); if (queue.length) playAt(Math.min(qi, queue.length - 1)); else $('#mini').classList.remove('show'); }
+      render();
+    };
+  }
+}
+function pickPlaylistSheet(s) {
+  sheet(`<h3>Add “${esc(s.name)}” to…</h3>
+    ${playlists.map(p => `<button class="opt" data-pid="${p.id}">${esc(p.name)}${p.songIds.includes(s.id) ? ' <span class="s">(already in)</span>' : ''}</button>`).join('')}
+    <button class="opt" id="o-newpl" style="color:var(--accent)">+ New playlist</button>
+    <button class="opt" data-act="close">Cancel</button>`);
+  $('#sheet').querySelectorAll('[data-pid]').forEach(b => b.onclick = async () => {
+    const p = playlists.find(x => x.id === b.dataset.pid);
+    if (!p.songIds.includes(s.id)) { p.songIds.push(s.id); await put('playlists', p); }
+    closeSheet(); toast(`Added to ${p.name}`); render();
+  });
+  $('#o-newpl').onclick = async () => {
+    closeSheet(); const name = await ask('Name your playlist', '', 'Create'); if (!name) return;
+    const p = { id: uid(), name, songIds: [s.id], created: Date.now() };
+    await put('playlists', p); playlists.push(p); toast(`Added to ${name}`); render();
+  };
+}
+function addSongsSheet(pl) {
+  if (!songs.length) { toast('Upload some sounds first'); view = { name: 'library' }; return render(); }
+  const picked = new Set(pl.songIds);
+  sheet(`<h3>Add to ${esc(pl.name)}</h3>
+    ${songs.map(s => `<button class="opt chk ${picked.has(s.id) ? 'on' : ''}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}
+    <div style="height:8px"></div><button class="btn" id="o-done">Done</button>`);
+  $('#sheet').querySelectorAll('[data-sid]').forEach(b => b.onclick = () => {
+    const id = b.dataset.sid; picked.has(id) ? picked.delete(id) : picked.add(id); b.classList.toggle('on');
+  });
+  $('#o-done').onclick = async () => {
+    const kept = pl.songIds.filter(id => picked.has(id));
+    const added = songs.filter(s => picked.has(s.id) && !kept.includes(s.id)).reverse().map(s => s.id);
+    pl.songIds = [...kept, ...added]; await put('playlists', pl); closeSheet(); render();
+  };
+}
+
+/* ---------- start ---------- */
+(async () => {
+  try { db = await openDB(); await load(); }
+  catch (e) { $('#app').innerHTML = '<div class="card empty"><b>Storage is blocked</b>Turn off Private Browsing and open this again.</div>'; return; }
+  render();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
